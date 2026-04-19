@@ -9,11 +9,22 @@ interface MarkdownRendererProps {
 }
 
 const components: Components = {
-  // Custom code block renderer
-  code({ className, children, ...props }) {
-    const match = /language-(\w+)/.exec(className || '')
-    const isBlock = className?.includes('language-')
+  pre({ children, ...props }) {
+    return (
+      <pre {...props}>
+        {children}
+      </pre>
+    )
+  },
+
+  code({ className, children, node, ...props }) {
+    const isBlock = node?.position &&
+      node.position.start.line !== node.position.end.line ||
+      className?.includes('language-') ||
+      className?.includes('hljs')
+
     if (isBlock) {
+      const match = /language-(\w+)/.exec(className || '')
       return (
         <div className="relative group">
           {match && (
@@ -34,7 +45,6 @@ const components: Components = {
     )
   },
 
-  // Open external links in new tab
   a({ href, children, ...props }) {
     const isExternal = href?.startsWith('http')
     return (
@@ -49,7 +59,6 @@ const components: Components = {
     )
   },
 
-  // Table wrapper for horizontal scroll
   table({ children, ...props }) {
     return (
       <div className="overflow-x-auto my-4">

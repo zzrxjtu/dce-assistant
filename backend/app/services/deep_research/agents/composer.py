@@ -1,4 +1,4 @@
-"""Writer agent — generates the final research report."""
+"""Composer agent — generates the final research report."""
 from .base import BaseAgent
 from ..state import ResearchState
 import logging
@@ -6,12 +6,12 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-class WriterAgent(BaseAgent):
+class ComposerAgent(BaseAgent):
     def __init__(self):
-        super().__init__("writer")
+        super().__init__("composer")
 
     async def run(self, state: ResearchState) -> dict:
-        logger.info("[Writer] Generating research report")
+        logger.info("[Composer] Generating research report")
 
         sections = []
         if state.get("outline"):

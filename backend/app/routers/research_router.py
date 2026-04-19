@@ -70,7 +70,7 @@ async def cancel_research(
     current_user: User = Depends(get_current_user),
 ):
     cache = RedisCache()
-    await cache.set(f"research:cancel:{research_id}", "1", expire=300)
+    await cache.aset(f"research:cancel:{research_id}", "1", ttl=300)
     return {"message": "Cancellation requested", "research_id": research_id}
 
 

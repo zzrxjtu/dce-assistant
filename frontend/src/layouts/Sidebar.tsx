@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Menu } from '@arco-design/web-react'
+import { Menu, Tooltip } from '@arco-design/web-react'
 import {
   IconHome,
   IconMessage,
@@ -9,7 +10,9 @@ import {
   IconDashboard,
   IconThunderbolt,
   IconCloud,
+  IconClockCircle,
 } from '@arco-design/web-react/icon'
+import SessionDrawer from '@/components/SessionDrawer'
 
 const { Item: MenuItem, SubMenu } = Menu
 
@@ -20,6 +23,7 @@ interface SidebarProps {
 export default function Sidebar({ collapsed }: SidebarProps) {
   const location = useLocation()
   const navigate = useNavigate()
+  const [drawerVisible, setDrawerVisible] = useState(false)
 
   const getSelectedKey = () => {
     const path = location.pathname
@@ -41,6 +45,9 @@ export default function Sidebar({ collapsed }: SidebarProps) {
 
   return (
     <div className="flex flex-col h-full">
+      {/* Session history drawer */}
+      <SessionDrawer visible={drawerVisible} onClose={() => setDrawerVisible(false)} />
+
       <Menu
         selectedKeys={[getSelectedKey()]}
         defaultOpenKeys={getOpenKeys()}
@@ -63,6 +70,28 @@ export default function Sidebar({ collapsed }: SidebarProps) {
           <IconMessage />
           {!collapsed && <span>新对话</span>}
         </MenuItem>
+
+        {/* History drawer trigger (not a nav item, so handled separately) */}
+        <div
+          onClick={() => setDrawerVisible(true)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: collapsed ? '7px 14px' : '7px 20px',
+            cursor: 'pointer',
+            borderRadius: 4,
+            color: '#4e5969',
+            fontSize: 14,
+            transition: 'background 0.1s',
+          }}
+          className="hover:bg-gray-50"
+        >
+          <Tooltip content={collapsed ? '对话历史' : undefined} position="right">
+            <IconClockCircle style={{ fontSize: 16, flexShrink: 0 }} />
+          </Tooltip>
+          {!collapsed && <span>对话历史</span>}
+        </div>
 
         <MenuItem key="/knowledge">
           <IconBook />

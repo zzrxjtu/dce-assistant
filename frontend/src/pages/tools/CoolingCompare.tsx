@@ -30,8 +30,8 @@ export default function CoolingCompare() {
     const values = await form.validate()
     setLoading(true)
     try {
-      const res = await energyApi.compareCooling(values)
-      setResult(res.data)
+      const data = await energyApi.compareCooling(values)
+      setResult(data as CoolingCompareResult)
     } catch {
       Message.error('分析失败')
     } finally {

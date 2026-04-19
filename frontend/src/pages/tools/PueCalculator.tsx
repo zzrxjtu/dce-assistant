@@ -36,11 +36,11 @@ export default function PueCalculator() {
     const values = await form.validate()
     setLoading(true)
     try {
-      const res = await energyApi.calculatePUE({
+      const data = await energyApi.calculatePUE({
         name: '我的数据中心',
         ...values,
       })
-      setResult(res.data)
+      setResult(data as PUEResult)
     } catch {
       Message.error('计算失败，请检查输入')
     } finally {

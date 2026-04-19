@@ -7,12 +7,12 @@ from enum import Enum
 
 class ResearchPhase(str, Enum):
     INIT = "init"
-    ARCHITECT = "architect"
-    SCOUT = "scout"
-    ANALYST = "analyst"
-    WIZARD = "wizard"
-    WRITER = "writer"
-    CRITIC = "critic"
+    PLANNER = "planner"
+    EXPLORER = "explorer"
+    ANALYZER = "analyzer"
+    SYNTHESIZER = "synthesizer"
+    COMPOSER = "composer"
+    REVIEWER = "reviewer"
     COMPLETE = "complete"
     ERROR = "error"
 

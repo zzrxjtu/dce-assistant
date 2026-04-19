@@ -1,6 +1,6 @@
 """Base agent for DCE-Assistant deep research."""
 import openai
-from config.settings import settings
+from config import settings
 from config.llm_config import get_config
 import logging
 

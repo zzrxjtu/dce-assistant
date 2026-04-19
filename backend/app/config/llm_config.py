@@ -45,6 +45,13 @@ class AgentsConfig:
             max_tokens=int(os.getenv("ARCHITECT_MAX_TOKENS", "4096")),
         )
     )
+    planner: AgentModelConfig = field(
+        default_factory=lambda: AgentModelConfig(
+            model=os.getenv("PLANNER_MODEL", "deepseek-v3"),
+            temperature=float(os.getenv("PLANNER_TEMPERATURE", "0.3")),
+            max_tokens=int(os.getenv("PLANNER_MAX_TOKENS", "4096")),
+        )
+    )
 
     # Web / data scouting agent — balance speed and quality
     scout: AgentModelConfig = field(
@@ -52,6 +59,13 @@ class AgentsConfig:
             model=os.getenv("SCOUT_MODEL", "qwen-plus"),
             temperature=float(os.getenv("SCOUT_TEMPERATURE", "0.5")),
             max_tokens=int(os.getenv("SCOUT_MAX_TOKENS", "4096")),
+        )
+    )
+    explorer: AgentModelConfig = field(
+        default_factory=lambda: AgentModelConfig(
+            model=os.getenv("EXPLORER_MODEL", "qwen-plus"),
+            temperature=float(os.getenv("EXPLORER_TEMPERATURE", "0.5")),
+            max_tokens=int(os.getenv("EXPLORER_MAX_TOKENS", "4096")),
         )
     )
 
@@ -63,6 +77,13 @@ class AgentsConfig:
             max_tokens=int(os.getenv("DATA_ANALYST_MAX_TOKENS", "8192")),
         )
     )
+    analyzer: AgentModelConfig = field(
+        default_factory=lambda: AgentModelConfig(
+            model=os.getenv("ANALYZER_MODEL", "deepseek-v3"),
+            temperature=float(os.getenv("ANALYZER_TEMPERATURE", "0.2")),
+            max_tokens=int(os.getenv("ANALYZER_MAX_TOKENS", "8192")),
+        )
+    )
 
     # Domain-knowledge "wizard" agent for DCE-specific expertise
     wizard: AgentModelConfig = field(
@@ -70,6 +91,13 @@ class AgentsConfig:
             model=os.getenv("WIZARD_MODEL", "qwen-plus"),
             temperature=float(os.getenv("WIZARD_TEMPERATURE", "0.6")),
             max_tokens=int(os.getenv("WIZARD_MAX_TOKENS", "4096")),
+        )
+    )
+    synthesizer: AgentModelConfig = field(
+        default_factory=lambda: AgentModelConfig(
+            model=os.getenv("SYNTHESIZER_MODEL", "qwen-plus"),
+            temperature=float(os.getenv("SYNTHESIZER_TEMPERATURE", "0.6")),
+            max_tokens=int(os.getenv("SYNTHESIZER_MAX_TOKENS", "4096")),
         )
     )
 
@@ -81,6 +109,13 @@ class AgentsConfig:
             max_tokens=int(os.getenv("CRITIC_MAX_TOKENS", "4096")),
         )
     )
+    reviewer: AgentModelConfig = field(
+        default_factory=lambda: AgentModelConfig(
+            model=os.getenv("REVIEWER_MODEL", "deepseek-v3"),
+            temperature=float(os.getenv("REVIEWER_TEMPERATURE", "0.1")),
+            max_tokens=int(os.getenv("REVIEWER_MAX_TOKENS", "4096")),
+        )
+    )
 
     # Report-writing agent — creative but grounded
     writer: AgentModelConfig = field(
@@ -88,6 +123,13 @@ class AgentsConfig:
             model=os.getenv("WRITER_MODEL", "deepseek-v3"),
             temperature=float(os.getenv("WRITER_TEMPERATURE", "0.7")),
             max_tokens=int(os.getenv("WRITER_MAX_TOKENS", "16384")),
+        )
+    )
+    composer: AgentModelConfig = field(
+        default_factory=lambda: AgentModelConfig(
+            model=os.getenv("COMPOSER_MODEL", "deepseek-v3"),
+            temperature=float(os.getenv("COMPOSER_TEMPERATURE", "0.7")),
+            max_tokens=int(os.getenv("COMPOSER_MAX_TOKENS", "16384")),
         )
     )
 

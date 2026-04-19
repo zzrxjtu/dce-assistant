@@ -1,10 +1,13 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { persist, createJSONStorage } from 'zustand/middleware'
 
 export interface UserInfo {
-  id: number
+  id: string
   username: string
   email: string
+  is_active?: boolean
+  is_superuser?: boolean
+  created_at?: string
 }
 
 interface AuthState {
@@ -37,11 +40,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'dce-auth',
-      partialize: (state) => ({
-        token: state.token,
-        user: state.user,
-        isLoggedIn: state.isLoggedIn,
-      }),
+      storage: createJSONStorage(() => localStorage),
     }
   )
 )

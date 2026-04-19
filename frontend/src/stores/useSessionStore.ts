@@ -50,8 +50,8 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   fetchSessions: async () => {
     try {
       set({ loading: true })
-      const data = await getSessions({ page: 1, page_size: 100 })
-      set({ sessions: data.items ?? data ?? [] })
+      const data = await getSessions({ limit: 100 })
+      set({ sessions: Array.isArray(data) ? data : [] })
     } catch (err) {
       console.error('Failed to fetch sessions:', err)
     } finally {
@@ -69,9 +69,12 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     try {
       set({ loading: true })
       const data = await apiGetSession(id)
+      const session = { ...data }
+      const messages = data.messages ?? []
+      delete (session as any).messages
       set({
-        currentSession: data.session ?? data,
-        messages: data.messages ?? [],
+        currentSession: session,
+        messages,
       })
     } catch (err) {
       console.error('Failed to load session:', err)
@@ -103,7 +106,10 @@ export const useSessionStore = create<SessionState>((set, get) => ({
   },
 
   addMessageLocally: (message: ChatMessage) => {
-    set((state) => ({ messages: [...state.messages, message] }))
+    set((state) => {
+      if (state.messages.some((m) => m.id === message.id)) return state
+      return { messages: [...state.messages, message] }
+    })
   },
 
   clearMessages: () => {
@@ -114,10 +120,11 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     set((state) => {
       const msgs = [...state.messages]
       if (msgs.length === 0) return {}
-      const last = { ...msgs[msgs.length - 1] }
-      last.content = content
-      if (thinking !== undefined) last.thinking = thinking
-      msgs[msgs.length - 1] = last
+      const last = msgs[msgs.length - 1]
+      if (last.role !== 'assistant') return {}
+      const updated = { ...last, content }
+      if (thinking !== undefined) updated.thinking = thinking
+      msgs[msgs.length - 1] = updated
       return { messages: msgs }
     })
   },

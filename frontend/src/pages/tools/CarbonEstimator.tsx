@@ -30,11 +30,11 @@ export default function CarbonEstimator() {
     const values = await form.validate()
     setLoading(true)
     try {
-      const res = await energyApi.estimateCarbon({
+      const data = await energyApi.estimateCarbon({
         name: '碳排放估算',
         ...values,
       })
-      setResult(res.data)
+      setResult(data as CarbonResult)
     } catch {
       Message.error('估算失败')
     } finally {

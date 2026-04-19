@@ -2,7 +2,7 @@
 Milvus client — connection management for DCE-Assistant.
 """
 from pymilvus import connections, utility
-from config.settings import settings
+from config import settings
 import logging
 
 logger = logging.getLogger(__name__)

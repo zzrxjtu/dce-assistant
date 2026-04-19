@@ -26,8 +26,12 @@ request.interceptors.response.use(
   (response) => response.data,
   (error) => {
     if (error.response?.status === 401) {
-      useAuthStore.getState().logout()
-      window.location.href = '/login'
+      const url = error.config?.url ?? ''
+      const isAuthEndpoint = url.includes('/auth/')
+      if (!isAuthEndpoint && useAuthStore.getState().token) {
+        useAuthStore.getState().logout()
+        window.location.href = '/login'
+      }
     }
     const message =
       error.response?.data?.detail ||

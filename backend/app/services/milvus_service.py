@@ -89,10 +89,15 @@ class MilvusService:
         embeddings: list[list[float]],
     ) -> None:
         col = Collection(DOCUMENTS_COLLECTION)
+        # Convert UUID objects to strings if needed
+        doc_id_str = str(doc_id)
+        kb_id_str = str(kb_id)
+        user_id_str = str(user_id)
+
         data = [
-            [doc_id]              * len(chunks),   # doc_id
-            [kb_id]               * len(chunks),   # kb_id
-            [user_id]             * len(chunks),   # user_id
+            [doc_id_str]          * len(chunks),   # doc_id
+            [kb_id_str]           * len(chunks),   # kb_id
+            [user_id_str]         * len(chunks),   # user_id
             list(range(len(chunks))),              # chunk_index
             chunks,                                # chunk_text
             embeddings,                            # embedding

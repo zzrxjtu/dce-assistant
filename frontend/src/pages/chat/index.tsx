@@ -13,12 +13,12 @@ import { generateId } from '@/utils'
 import type { ChatMessage as ChatMessageType } from '@/stores/useSessionStore'
 
 const INITIAL_PHASES: ResearchPhase[] = [
-  { key: 'architect', name: '研究规划', status: 'pending' },
-  { key: 'scout', name: '信息检索', status: 'pending' },
-  { key: 'analyst', name: '数据分析', status: 'pending' },
-  { key: 'wizard', name: '知识综合', status: 'pending' },
-  { key: 'writer', name: '报告撰写', status: 'pending' },
-  { key: 'critic', name: '质量评审', status: 'pending' },
+  { key: 'planner', name: '研究规划', status: 'pending' },
+  { key: 'explorer', name: '信息检索', status: 'pending' },
+  { key: 'analyzer', name: '数据分析', status: 'pending' },
+  { key: 'synthesizer', name: '知识综合', status: 'pending' },
+  { key: 'composer', name: '报告撰写', status: 'pending' },
+  { key: 'reviewer', name: '质量评审', status: 'pending' },
 ]
 
 const { Text } = Typography
@@ -128,13 +128,13 @@ export default function ChatPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingInitial, sessionId, sessionLoading])
 
-  const handleSend = async (text: string) => {
+  const handleSend = async (text: string, opts?: { kbIds?: string[]; attachmentIds?: string[] }) => {
     if (!text.trim() || isStreaming || researchRunning || !sessionId) return
 
     if (researchMode) {
       await handleResearchSend(text)
     } else {
-      await handleChatSend(text)
+      await handleChatSend(text, opts)
     }
   }
 
@@ -237,7 +237,8 @@ export default function ChatPage() {
   }
 
   // ── Regular chat handler ──────────────────────────────────────────────────
-  const handleChatSend = async (text: string) => {
+  const handleChatSend = async (text: string, opts?: { kbIds?: string[]; attachmentIds?: string[] }) => {
+    const userMsg: ChatMessageType = {
       id: generateId(),
       role: 'user',
       content: text,
@@ -264,8 +265,9 @@ export default function ChatPage() {
       const response = await chat({
         session_id: sessionId,
         question: text,
-        use_knowledge: true,
-        use_memory: true,
+        search_knowledge: !!(opts?.kbIds?.length),
+        kb_ids: opts?.kbIds,
+        attachment_ids: opts?.attachmentIds,
       })
       await startStream(response)
     } catch (err) {
@@ -413,6 +415,7 @@ export default function ChatPage() {
             onSend={handleSend}
             onStop={handleStop}
             isLoading={isBusy}
+            sessionId={sessionId}
             placeholder={researchMode ? '输入研究问题，将启动多Agent深度分析...' : '输入问题，Enter 发送，Shift+Enter 换行...'}
           />
           <div className="mt-2 text-center">

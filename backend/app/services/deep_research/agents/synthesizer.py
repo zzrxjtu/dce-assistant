@@ -1,4 +1,4 @@
-"""Wizard agent — builds knowledge graph and synthesizes findings."""
+"""Synthesizer agent — builds knowledge graph and synthesizes findings."""
 import json
 from .base import BaseAgent
 from ..state import ResearchState
@@ -7,12 +7,12 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-class WizardAgent(BaseAgent):
+class SynthesizerAgent(BaseAgent):
     def __init__(self):
-        super().__init__("wizard")
+        super().__init__("synthesizer")
 
     async def run(self, state: ResearchState) -> dict:
-        logger.info("[Wizard] Building knowledge graph and synthesis")
+        logger.info("[Synthesizer] Building knowledge graph and synthesis")
 
         findings = "\n".join(state.get("key_findings", []))
         data_pts = json.dumps(state.get("data_points", [])[:10], ensure_ascii=False)

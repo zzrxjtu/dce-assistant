@@ -172,9 +172,9 @@ class KnowledgeService:
             embeddings = await embedding_service.embed_batch(chunks)
 
             await milvus_service.insert_chunks(
-                doc_id=doc.id,
-                kb_id=kb_id,
-                user_id=user_id,
+                doc_id=str(doc.id),
+                kb_id=str(kb_id),
+                user_id=str(user_id),
                 chunks=chunks,
                 embeddings=embeddings,
             )

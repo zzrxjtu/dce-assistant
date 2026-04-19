@@ -151,7 +151,7 @@ export default function Login() {
                 label="密码"
                 rules={[
                   { required: true, message: '请输入密码' },
-                  { minLength: 6, message: '密码至少 6 位' },
+                  { minLength: 8, message: '密码至少 8 位' },
                 ]}
               >
                 <Input.Password
@@ -233,12 +233,12 @@ export default function Login() {
                 label="密码"
                 rules={[
                   { required: true, message: '请输入密码' },
-                  { minLength: 6, message: '密码至少 6 位' },
+                  { minLength: 8, message: '密码至少 8 位' },
                 ]}
               >
                 <Input.Password
                   prefix={<IconLock />}
-                  placeholder="至少 6 位字符"
+                  placeholder="至少 8 位字符"
                   size="large"
                 />
               </Form.Item>

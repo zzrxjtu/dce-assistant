@@ -1,4 +1,4 @@
-"""Data analyst agent — extracts data points, metrics, and chart specs from search results."""
+"""Analyzer agent — extracts data points, metrics, and chart specs from search results."""
 import json
 from .base import BaseAgent
 from ..state import ResearchState
@@ -7,12 +7,12 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-class DataAnalystAgent(BaseAgent):
+class AnalyzerAgent(BaseAgent):
     def __init__(self):
-        super().__init__("data_analyst")
+        super().__init__("analyzer")
 
     async def run(self, state: ResearchState) -> dict:
-        logger.info("[DataAnalyst] Analyzing search results")
+        logger.info("[Analyzer] Analyzing search results")
 
         # Compile search snippets
         snippets = []

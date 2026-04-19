@@ -43,8 +43,8 @@ export default function MemoryPage() {
       setFiltered(
         memories.filter(
           (m) =>
-            m.title.toLowerCase().includes(q) ||
-            m.content.toLowerCase().includes(q)
+            m.summary.toLowerCase().includes(q) ||
+            (m.key_insights || []).some((k) => k.toLowerCase().includes(q))
         )
       )
     }
@@ -53,9 +53,10 @@ export default function MemoryPage() {
   async function loadMemories() {
     setLoading(true)
     try {
-      const res = await memoryApi.list()
-      setMemories(res.data)
-      setFiltered(res.data)
+      const data = await memoryApi.list()
+      const list = Array.isArray(data) ? data : []
+      setMemories(list)
+      setFiltered(list)
     } catch {
       Message.error('加载失败')
     } finally {
@@ -68,10 +69,9 @@ export default function MemoryPage() {
     setCreating(true)
     try {
       await memoryApi.create({
-        title: values.title,
-        content: values.content,
-        tags: values.tags
-          ? values.tags.split(',').map((t: string) => t.trim()).filter(Boolean)
+        summary: values.summary,
+        key_insights: values.key_insights
+          ? values.key_insights.split(',').map((t: string) => t.trim()).filter(Boolean)
           : [],
       })
       Message.success('记忆已创建')
@@ -106,7 +106,7 @@ export default function MemoryPage() {
           marginBottom: 20,
         }}
       >
-        <h2 style={{ margin: 0, color: '#111827' }}>🧠 记忆库</h2>
+        <h2 style={{ margin: 0, color: '#111827' }}>记忆库</h2>
         <div style={{ display: 'flex', gap: 12 }}>
           <Input
             prefix={<IconSearch />}
@@ -132,7 +132,7 @@ export default function MemoryPage() {
       ) : filtered.length === 0 ? (
         <Empty
           description={
-            searchQuery ? '未找到匹配的记忆' : '暂无记忆，对话后可自动生成'
+            searchQuery ? '未找到匹配的记忆' : '暂无记忆，对话后可自动��成'
           }
           style={{ marginTop: 60 }}
         />
@@ -168,7 +168,7 @@ export default function MemoryPage() {
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {memory.title}
+                    {memory.summary.slice(0, 50)}
                   </span>
                 }
               >
@@ -180,10 +180,10 @@ export default function MemoryPage() {
                     margin: 0,
                   }}
                 >
-                  {memory.content.slice(0, 200)}
-                  {memory.content.length > 200 && '...'}
+                  {memory.summary.slice(0, 200)}
+                  {memory.summary.length > 200 && '...'}
                 </p>
-                {memory.tags.length > 0 && (
+                {(memory.key_insights || []).length > 0 && (
                   <div
                     style={{
                       marginTop: 12,
@@ -192,9 +192,9 @@ export default function MemoryPage() {
                       flexWrap: 'wrap',
                     }}
                   >
-                    {memory.tags.map((tag) => (
-                      <Tag key={tag} color="green" size="small">
-                        {tag}
+                    {memory.key_insights.map((insight, i) => (
+                      <Tag key={i} color="green" size="small">
+                        {insight.slice(0, 20)}
                       </Tag>
                     ))}
                   </div>
@@ -203,6 +203,7 @@ export default function MemoryPage() {
                   style={{ marginTop: 8, color: '#9ca3af', fontSize: 12 }}
                 >
                   {new Date(memory.created_at).toLocaleDateString('zh-CN')}
+                  {memory.token_count > 0 && ` · ${memory.token_count} tokens`}
                 </div>
               </Card>
             </Col>
@@ -224,21 +225,14 @@ export default function MemoryPage() {
       >
         <Form form={form} layout="vertical">
           <FormItem
-            label="标题"
-            field="title"
-            rules={[{ required: true, message: '请输入标题' }]}
+            label="摘要"
+            field="summary"
+            rules={[{ required: true, message: '请输入摘要' }]}
           >
-            <Input placeholder="记忆标题" />
+            <Input.TextArea rows={4} placeholder="记忆摘要内容..." />
           </FormItem>
-          <FormItem
-            label="内容"
-            field="content"
-            rules={[{ required: true, message: '请输入内容' }]}
-          >
-            <Input.TextArea rows={4} placeholder="记忆内容..." />
-          </FormItem>
-          <FormItem label="标签（逗号分隔）" field="tags">
-            <Input placeholder="PUE, 液冷, 优化" />
+          <FormItem label="关键洞察（逗号分隔）" field="key_insights">
+            <Input placeholder="PUE优化, 液冷技术, 能效提升" />
           </FormItem>
         </Form>
       </Modal>

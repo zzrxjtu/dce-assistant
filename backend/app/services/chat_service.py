@@ -13,6 +13,7 @@ from openai import AsyncOpenAI
 
 from config.llm_config import get_config
 from services.retrieval_service import retrieval_service
+from services.memory_service import memory_service
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +63,7 @@ class ChatService:
         context: Optional[str] = None,
         kb_ids: Optional[List[str]] = None,
         user_id: Optional[str] = None,
+        attachment_context: Optional[str] = None,
     ) -> AsyncGenerator[str, None]:
         """
         Async generator that yields SSE-formatted strings.
@@ -77,6 +79,12 @@ class ChatService:
         the retrieval service is called first and the resulting context is
         prepended to the system prompt automatically.
 
+        When *attachment_context* is provided, it is injected as additional
+        context alongside RAG results.
+
+        Long-term memories are automatically retrieved based on the question
+        and injected into the system prompt when *user_id* is provided.
+
         Usage (in a router)::
 
             async def generate():
@@ -86,6 +94,20 @@ class ChatService:
             return StreamingResponse(generate(), media_type="text/event-stream")
         """
         effective_system = system_prompt or DCE_SYSTEM_PROMPT
+
+        # ── Memory: retrieve relevant long-term memories ────────────────────────
+        if user_id:
+            try:
+                memories = await memory_service.retrieve_memories(
+                    query=question,
+                    user_id=user_id,
+                    top_k=3,
+                )
+                memory_context = memory_service.format_memory_context(memories)
+                if memory_context:
+                    effective_system = memory_context + "\n\n" + effective_system
+            except Exception as exc:
+                logger.warning("Memory retrieval failed, proceeding without memories: %s", exc)
 
         # ── RAG: retrieve context from knowledge bases ─────────────────────────
         if kb_ids and user_id:
@@ -101,11 +123,19 @@ class ChatService:
             except Exception as exc:
                 logger.warning("RAG retrieval failed, proceeding without context: %s", exc)
 
+        # ── Merge attachment context with other context ────────────────────────
+        combined_context = context
+        if attachment_context:
+            if combined_context:
+                combined_context = attachment_context + "\n\n" + combined_context
+            else:
+                combined_context = attachment_context
+
         messages = self._build_messages(
             question=question,
             history=history or [],
             system_prompt=effective_system,
-            context=context,
+            context=combined_context,
         )
 
         model_cfg = self._cfg.get_default_config()

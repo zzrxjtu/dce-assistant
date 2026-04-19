@@ -7,12 +7,12 @@ import uuid
 from typing import AsyncGenerator
 
 from .state import ResearchState, ResearchPhase, create_initial_state
-from .agents.architect import ArchitectAgent
-from .agents.scout import ScoutAgent
-from .agents.data_analyst import DataAnalystAgent
-from .agents.wizard import WizardAgent
-from .agents.writer import WriterAgent
-from .agents.critic import CriticAgent
+from .agents.planner import PlannerAgent
+from .agents.explorer import ExplorerAgent
+from .agents.analyzer import AnalyzerAgent
+from .agents.synthesizer import SynthesizerAgent
+from .agents.composer import ComposerAgent
+from .agents.reviewer import ReviewerAgent
 from core.redis_client import RedisCache
 import logging
 
@@ -32,12 +32,12 @@ class DeepResearchGraph:
     """Orchestrates the six-phase deep research pipeline."""
 
     def __init__(self):
-        self.architect = ArchitectAgent()
-        self.scout = ScoutAgent()
-        self.analyst = DataAnalystAgent()
-        self.wizard = WizardAgent()
-        self.writer = WriterAgent()
-        self.critic = CriticAgent()
+        self.planner = PlannerAgent()
+        self.explorer = ExplorerAgent()
+        self.analyzer = AnalyzerAgent()
+        self.synthesizer = SynthesizerAgent()
+        self.composer = ComposerAgent()
+        self.reviewer = ReviewerAgent()
 
     async def run_stream(
         self,
@@ -55,12 +55,12 @@ class DeepResearchGraph:
 
         # Ordered phases: (enum, display name)
         phases = [
-            (ResearchPhase.ARCHITECT, "研究规划"),
-            (ResearchPhase.SCOUT,     "信息检索"),
-            (ResearchPhase.ANALYST,   "数据分析"),
-            (ResearchPhase.WIZARD,    "知识综合"),
-            (ResearchPhase.WRITER,    "报告撰写"),
-            (ResearchPhase.CRITIC,    "质量评审"),
+            (ResearchPhase.PLANNER,      "研究规划"),
+            (ResearchPhase.EXPLORER,     "信息检索"),
+            (ResearchPhase.ANALYZER,     "数据分析"),
+            (ResearchPhase.SYNTHESIZER,  "知识综合"),
+            (ResearchPhase.COMPOSER,     "报告撰写"),
+            (ResearchPhase.REVIEWER,     "质量评审"),
         ]
         total = len(phases)
 
@@ -74,7 +74,7 @@ class DeepResearchGraph:
             for idx, (phase, phase_name) in enumerate(phases):
                 # ── Cancellation check ────────────────────────────────────────
                 if cache:
-                    cancelled = await cache.get(f"research:cancel:{research_id}")
+                    cancelled = await cache.aget(f"research:cancel:{research_id}")
                     if cancelled:
                         yield sse_event("research_cancelled", {"research_id": research_id})
                         return
@@ -87,25 +87,25 @@ class DeepResearchGraph:
                 })
 
                 # ── Run agent ─────────────────────────────────────────────────
-                if phase == ResearchPhase.ARCHITECT:
-                    updates = await self.architect.run(state)
+                if phase == ResearchPhase.PLANNER:
+                    updates = await self.planner.run(state)
                     state = {**state, **updates, "current_phase": phase}
-                    yield sse_event("architect_result", {
+                    yield sse_event("planner_result", {
                         "outline": state.get("outline", ""),
                         "sub_questions": state.get("sub_questions", []),
                         "research_plan": state.get("research_plan", ""),
                     })
 
-                elif phase == ResearchPhase.SCOUT:
-                    updates = await self.scout.run(state)
+                elif phase == ResearchPhase.EXPLORER:
+                    updates = await self.explorer.run(state)
                     state = {**state, **updates, "current_phase": phase}
                     yield sse_event("search_results", {
                         "results": state.get("search_results", []),
                         "urls_count": len(state.get("urls_visited", [])),
                     })
 
-                elif phase == ResearchPhase.ANALYST:
-                    updates = await self.analyst.run(state)
+                elif phase == ResearchPhase.ANALYZER:
+                    updates = await self.analyzer.run(state)
                     state = {**state, **updates, "current_phase": phase}
                     yield sse_event("analysis_result", {
                         "data_points": state.get("data_points", []),
@@ -113,8 +113,8 @@ class DeepResearchGraph:
                         "charts": state.get("charts", []),
                     })
 
-                elif phase == ResearchPhase.WIZARD:
-                    updates = await self.wizard.run(state)
+                elif phase == ResearchPhase.SYNTHESIZER:
+                    updates = await self.synthesizer.run(state)
                     state = {**state, **updates, "current_phase": phase}
                     yield sse_event("knowledge_graph", {
                         "entities": state.get("entities", []),
@@ -122,8 +122,8 @@ class DeepResearchGraph:
                         "synthesis": state.get("synthesis", ""),
                     })
 
-                elif phase == ResearchPhase.WRITER:
-                    updates = await self.writer.run(state)
+                elif phase == ResearchPhase.COMPOSER:
+                    updates = await self.composer.run(state)
                     state = {**state, **updates, "current_phase": phase}
                     # Stream report in chunks so the frontend can show progressive rendering
                     report = state.get("report", "")
@@ -133,10 +133,10 @@ class DeepResearchGraph:
                             "text": report[i: i + chunk_size],
                         })
 
-                elif phase == ResearchPhase.CRITIC:
-                    updates = await self.critic.run(state)
+                elif phase == ResearchPhase.REVIEWER:
+                    updates = await self.reviewer.run(state)
                     state = {**state, **updates, "current_phase": phase}
-                    yield sse_event("critic_result", {
+                    yield sse_event("reviewer_result", {
                         "quality_score": state.get("quality_score", 0.0),
                         "feedback": state.get("critic_feedback", ""),
                         "needs_revision": state.get("needs_revision", False),

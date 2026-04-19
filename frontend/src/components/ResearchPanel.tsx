@@ -4,7 +4,7 @@
  */
 import { FC } from 'react'
 import { Tabs, Table, Tag, Empty } from '@arco-design/web-react'
-import { MarkdownRenderer } from './MarkdownRenderer'
+import MarkdownRenderer from './MarkdownRenderer'
 import './ResearchPanel.css'
 
 const { TabPane } = Tabs

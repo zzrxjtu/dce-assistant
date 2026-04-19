@@ -2,7 +2,7 @@
 Embedding service — generates text embeddings via DashScope text-embedding-v3.
 """
 import openai
-from config.settings import settings
+from config import settings
 import logging
 
 logger = logging.getLogger(__name__)

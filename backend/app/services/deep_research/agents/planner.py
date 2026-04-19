@@ -1,4 +1,4 @@
-"""Architect agent — decomposes query into research outline and sub-questions."""
+"""Planner agent — decomposes query into research outline and sub-questions."""
 import json
 from .base import BaseAgent
 from ..state import ResearchState
@@ -7,12 +7,12 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-class ArchitectAgent(BaseAgent):
+class PlannerAgent(BaseAgent):
     def __init__(self):
-        super().__init__("architect")
+        super().__init__("planner")
 
     async def run(self, state: ResearchState) -> dict:
-        logger.info(f"[Architect] Planning research for: {state['query']}")
+        logger.info(f"[Planner] Planning research for: {state['query']}")
         messages = [
             {
                 "role": "system",

@@ -49,9 +49,10 @@ export default function Knowledge() {
   async function loadKbs() {
     setLoadingKbs(true)
     try {
-      const res = await knowledgeApi.listBases()
-      setKbs(res.data)
-      if (res.data.length > 0 && !selectedKb) setSelectedKb(res.data[0])
+      const data = await knowledgeApi.listBases()
+      const list = Array.isArray(data) ? data : []
+      setKbs(list)
+      if (list.length > 0 && !selectedKb) setSelectedKb(list[0])
     } catch {
       Message.error('加载知识库失败')
     } finally {
@@ -62,8 +63,8 @@ export default function Knowledge() {
   async function loadDocs(kbId: string) {
     setLoadingDocs(true)
     try {
-      const res = await knowledgeApi.listDocuments(kbId)
-      setDocs(res.data)
+      const data = await knowledgeApi.listDocuments(kbId)
+      setDocs(Array.isArray(data) ? data : [])
     } catch {
       Message.error('加载文档失败')
     } finally {

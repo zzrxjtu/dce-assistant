@@ -65,6 +65,10 @@ class RedisCache:
         except redis.RedisError:
             return None
 
+    async def aget(self, key: str) -> Optional[Any]:
+        """Async-compatible wrapper around :meth:`get`."""
+        return self.get(key)
+
     def set(self, key: str, value: Any, ttl: int = DEFAULT_TTL) -> bool:
         """
         Store *value* under *key* with an optional TTL (seconds).
@@ -77,6 +81,10 @@ class RedisCache:
             return bool(self.client.setex(key, ttl, value))
         except redis.RedisError:
             return False
+
+    async def aset(self, key: str, value: Any, ttl: int = DEFAULT_TTL) -> bool:
+        """Async-compatible wrapper around :meth:`set`."""
+        return self.set(key, value, ttl)
 
     def delete(self, key: str) -> bool:
         """Remove *key* from Redis.  Returns ``True`` if the key existed."""

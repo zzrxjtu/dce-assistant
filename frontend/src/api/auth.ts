@@ -23,13 +23,7 @@ export const register = (data: RegisterData): Promise<AuthResponse> => {
 }
 
 export const login = (data: LoginData): Promise<AuthResponse> => {
-  // OAuth2 password flow typically expects form data
-  const formData = new FormData()
-  formData.append('username', data.username)
-  formData.append('password', data.password)
-  return request.post('/auth/login', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  })
+  return request.post('/auth/login', data)
 }
 
 export const getMe = (): Promise<UserInfo> => {

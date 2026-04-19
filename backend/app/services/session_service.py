@@ -154,17 +154,17 @@ class SessionService:
         self,
         db: Session,
         session_id: uuid.UUID,
-        max_messages: int = 20,
+        limit: int = 20,
     ) -> List[dict]:
         """
-        Return the most recent *max_messages* as a list of ``{role, content}``
+        Return the most recent *limit* messages as a list of ``{role, content}``
         dicts suitable for feeding directly to the LLM as a chat history.
         """
         messages = (
             db.query(ChatMessage)
             .filter(ChatMessage.session_id == session_id)
             .order_by(desc(ChatMessage.created_at))
-            .limit(max_messages)
+            .limit(limit)
             .all()
         )
         # Reverse so that the history is in chronological order

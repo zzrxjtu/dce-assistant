@@ -76,13 +76,13 @@ def list_memories(
     status_code=status.HTTP_201_CREATED,
     summary="Manually create a memory",
 )
-def create_memory(
+async def create_memory(
     data: MemoryCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user_required),
 ):
     """Create a memory entry without LLM summarization (manual input)."""
-    memory = memory_service.create_memory_manual(
+    memory = await memory_service.create_memory_manual(
         db,
         user_id=str(current_user.id),
         summary=data.summary,

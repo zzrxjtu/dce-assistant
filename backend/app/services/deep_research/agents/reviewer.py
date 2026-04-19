@@ -1,4 +1,4 @@
-"""Critic agent — evaluates report quality and provides feedback."""
+"""Reviewer agent — evaluates report quality and provides feedback."""
 import json
 from .base import BaseAgent
 from ..state import ResearchState
@@ -7,12 +7,12 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-class CriticAgent(BaseAgent):
+class ReviewerAgent(BaseAgent):
     def __init__(self):
-        super().__init__("critic")
+        super().__init__("reviewer")
 
     async def run(self, state: ResearchState) -> dict:
-        logger.info("[Critic] Evaluating report quality")
+        logger.info("[Reviewer] Evaluating report quality")
         report = state.get("report", "")[:3000]
         messages = [
             {

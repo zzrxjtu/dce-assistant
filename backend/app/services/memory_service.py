@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from models.chat import LongTermMemory
 from services.embedding_service import embedding_service
 from services.milvus_service import milvus_service
-from config import settings
+from config.settings import DASHSCOPE_API_KEY, DASHSCOPE_BASE_URL
 
 import openai
 
@@ -24,8 +24,8 @@ logger = logging.getLogger(__name__)
 class MemoryService:
     def __init__(self):
         self.client = openai.AsyncOpenAI(
-            api_key=settings.DASHSCOPE_API_KEY,
-            base_url=settings.DASHSCOPE_BASE_URL,
+            api_key=DASHSCOPE_API_KEY,
+            base_url=DASHSCOPE_BASE_URL,
         )
 
     # ── Conversation → Memory ─────────────────────────────────────────────────
@@ -170,7 +170,7 @@ class MemoryService:
             .all()
         )
 
-    def create_memory_manual(
+    async def create_memory_manual(
         self,
         db: Session,
         user_id: str,
@@ -189,6 +189,25 @@ class MemoryService:
         db.add(memory)
         db.commit()
         db.refresh(memory)
+
+        # Embed and store in Milvus for semantic search
+        embed_text = summary
+        if key_insights:
+            embed_text += "\n" + "\n".join(key_insights)
+        try:
+            embedding = await embedding_service.embed_text(embed_text)
+            milvus_id = str(memory.id)
+            await milvus_service.insert_memory(
+                memory_id=milvus_id,
+                user_id=str(user_id),
+                content=embed_text[:2000],
+                embedding=embedding,
+            )
+            memory.milvus_ids = [milvus_id]
+            db.commit()
+        except Exception as e:
+            logger.warning("Memory vector storage failed (non-fatal): %s", e)
+
         return memory
 
     async def delete_memory(

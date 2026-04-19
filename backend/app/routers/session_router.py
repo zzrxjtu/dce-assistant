@@ -15,15 +15,17 @@ POST   /sessions/{session_id}/messages   — manually add a message
 
 import uuid
 import logging
+import os
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status
 from sqlalchemy.orm import Session
 
 from core.database import get_db
 from models.user import User
 from routers.auth_router import get_current_user_required
 from schemas.chat import (
+    AttachmentResponse,
     MessageCreate,
     MessageResponse,
     SessionCreate,
@@ -33,6 +35,7 @@ from schemas.chat import (
     SuccessResponse,
 )
 from services.session_service import session_service
+from models.chat import ChatAttachment
 
 logger = logging.getLogger(__name__)
 
@@ -159,3 +162,87 @@ async def add_message(
     _get_session_or_404(session_id, current_user.id, db)
     msg = session_service.add_message(db, session_id, payload)
     return MessageResponse.model_validate(msg)
+
+
+# ── Attachment upload ─────────────────────────────────────────────────────────
+
+UPLOAD_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "uploads")
+ALLOWED_EXTENSIONS = {".pdf", ".txt", ".md", ".docx", ".xlsx", ".csv"}
+MAX_FILE_SIZE = 20 * 1024 * 1024  # 20 MB
+
+
+@router.post(
+    "/{session_id}/attachments",
+    response_model=AttachmentResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload a file attachment to a session",
+)
+async def upload_attachment(
+    session_id: uuid.UUID,
+    file: UploadFile = File(...),
+    current_user: "User" = Depends(get_current_user_required),
+    db: Session = Depends(get_db),
+) -> AttachmentResponse:
+    """
+    Upload a file and associate it with *session_id*.
+    The file is stored on disk under ``uploads/`` and a ``ChatAttachment`` row
+    is created with ``status='ready'``.  Returns the attachment metadata.
+    """
+    _get_session_or_404(session_id, current_user.id, db)
+
+    # Validate extension
+    _, ext = os.path.splitext(file.filename or "")
+    if ext.lower() not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"File type '{ext}' is not allowed. Supported: {', '.join(ALLOWED_EXTENSIONS)}",
+        )
+
+    # Read content (enforce size limit)
+    content = await file.read()
+    if len(content) > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="File exceeds the 20 MB limit",
+        )
+
+    # Persist to disk
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    attachment_id = uuid.uuid4()
+    safe_name = f"{attachment_id}{ext}"
+    dest_path = os.path.join(UPLOAD_DIR, safe_name)
+    with open(dest_path, "wb") as fh:
+        fh.write(content)
+
+    # Extract plain text for context (best-effort)
+    content_text: str | None = None
+    try:
+        if ext.lower() in {".txt", ".md", ".csv"}:
+            content_text = content.decode("utf-8", errors="replace")[:10_000]
+        elif ext.lower() == ".pdf":
+            import io
+            from pypdf import PdfReader
+            reader = PdfReader(io.BytesIO(content))
+            pages = [p.extract_text() or "" for p in reader.pages[:20]]
+            content_text = "\n".join(pages)[:10_000]
+    except Exception as exc:
+        logger.warning("Text extraction failed for %s: %s", file.filename, exc)
+
+    # Create DB record
+    att = ChatAttachment(
+        id=attachment_id,
+        session_id=session_id,
+        user_id=current_user.id,
+        filename=file.filename or safe_name,
+        file_type=file.content_type,
+        file_size=len(content),
+        file_path=dest_path,
+        content_text=content_text,
+        status="ready",
+    )
+    db.add(att)
+    db.commit()
+    db.refresh(att)
+
+    logger.info("Attachment uploaded: %s (%s bytes) for session %s", att.filename, att.file_size, session_id)
+    return AttachmentResponse.model_validate(att)
