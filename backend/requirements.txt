@@ -34,6 +34,10 @@ pymilvus>=2.4.0
 langgraph>=0.1.0
 langchain-core>=0.2.0
 
+# ── Document parsing ───────────────────────────────────────────────────────────
+pypdf>=4.0.0                     # PDF text extraction
+aiohttp>=3.9.5                   # async HTTP for web search (Scout agent)
+
 # ── Utilities ─────────────────────────────────────────────────────────────────
 python-dateutil>=2.9.0
 aiofiles>=23.2.1                 # async file I/O

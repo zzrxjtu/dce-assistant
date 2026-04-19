@@ -150,7 +150,7 @@ class LLMConfig:
             "EMBEDDING_MODEL", "text-embedding-v3"
         )
     )
-    embedding_dimension: int = int(os.getenv("EMBEDDING_DIMENSION", "1536"))
+    embedding_dimension: int = int(os.getenv("EMBEDDING_DIMENSION", "1024"))
 
     # Sub-configurations
     agents: AgentsConfig = field(default_factory=AgentsConfig)

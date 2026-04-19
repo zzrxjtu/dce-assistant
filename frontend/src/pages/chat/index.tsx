@@ -1,14 +1,25 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useLocation, useNavigate } from 'react-router-dom'
-import { Message, Spin, Empty, Button, Typography } from '@arco-design/web-react'
-import { IconLeft } from '@arco-design/web-react/icon'
+import { Message, Spin, Empty, Button, Typography, Switch, Tooltip } from '@arco-design/web-react'
+import { IconLeft, IconExperiment } from '@arco-design/web-react/icon'
 import ChatMessage from '@/components/ChatMessage'
 import MessageInput from '@/components/MessageInput'
+import { ResearchProgress, ResearchPhase } from '@/components/ResearchProgress'
+import { ResearchPanel } from '@/components/ResearchPanel'
 import { useSessionStore } from '@/stores/useSessionStore'
 import { useSSE } from '@/hooks/useSSE'
-import { chat } from '@/api/session'
+import { chat, deepsearch as deepSearch } from '@/api/session'
 import { generateId } from '@/utils'
 import type { ChatMessage as ChatMessageType } from '@/stores/useSessionStore'
+
+const INITIAL_PHASES: ResearchPhase[] = [
+  { key: 'architect', name: '研究规划', status: 'pending' },
+  { key: 'scout', name: '信息检索', status: 'pending' },
+  { key: 'analyst', name: '数据分析', status: 'pending' },
+  { key: 'wizard', name: '知识综合', status: 'pending' },
+  { key: 'writer', name: '报告撰写', status: 'pending' },
+  { key: 'critic', name: '质量评审', status: 'pending' },
+]
 
 const { Text } = Typography
 
@@ -32,6 +43,21 @@ export default function ChatPage() {
   const currentAnswerRef = useRef('')
   const currentThinkingRef = useRef('')
   const hasLoadedRef = useRef(false)
+
+  // ── Deep research state ───────────────────────────────────────────────────
+  const [researchMode, setResearchMode] = useState(false)
+  const [researchRunning, setResearchRunning] = useState(false)
+  const [researchPhases, setResearchPhases] = useState<ResearchPhase[]>(INITIAL_PHASES)
+  const [currentPhaseKey, setCurrentPhaseKey] = useState('architect')
+  const [qualityScore, setQualityScore] = useState<number | undefined>(undefined)
+  const [researchSearchResults, setResearchSearchResults] = useState<any[]>([])
+  const [researchDataPoints, setResearchDataPoints] = useState<any[]>([])
+  const [researchCharts, setResearchCharts] = useState<any[]>([])
+  const [researchEntities, setResearchEntities] = useState<any[]>([])
+  const [researchReport, setResearchReport] = useState('')
+  const [researchSynthesis, setResearchSynthesis] = useState('')
+  const [showResearchPanel, setShowResearchPanel] = useState(false)
+  const researchAbortRef = useRef<AbortController | null>(null)
 
   // Use stable refs for SSE callbacks to avoid stale closures
   const updateLastMessageRef = useRef(updateLastMessage)
@@ -103,10 +129,115 @@ export default function ChatPage() {
   }, [pendingInitial, sessionId, sessionLoading])
 
   const handleSend = async (text: string) => {
-    if (!text.trim() || isStreaming || !sessionId) return
+    if (!text.trim() || isStreaming || researchRunning || !sessionId) return
 
-    // Add user message locally
+    if (researchMode) {
+      await handleResearchSend(text)
+    } else {
+      await handleChatSend(text)
+    }
+  }
+
+  // ── Deep research SSE handler ─────────────────────────────────────────────
+  const handleResearchSend = async (text: string) => {
     const userMsg: ChatMessageType = {
+      id: generateId(),
+      role: 'user',
+      content: `🔬 **深度研究**: ${text}`,
+      created_at: new Date().toISOString(),
+    }
+    addMessageLocally(userMsg)
+    setInputValue('')
+    setResearchRunning(true)
+    setShowResearchPanel(true)
+    setResearchReport('')
+    setResearchSearchResults([])
+    setResearchDataPoints([])
+    setResearchEntities([])
+    setResearchCharts([])
+    setResearchSynthesis('')
+    setQualityScore(undefined)
+    setResearchPhases(INITIAL_PHASES.map(p => ({ ...p, status: 'pending' as const })))
+    setCurrentPhaseKey('architect')
+
+    const abort = new AbortController()
+    researchAbortRef.current = abort
+
+    try {
+      const response = await deepSearch({ query: text, session_id: sessionId!, max_iterations: 1 })
+      const stream = response.body!
+      const reader = stream.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+
+      const updatePhase = (key: string, status: ResearchPhase['status'], detail?: string) => {
+        setResearchPhases(prev => prev.map(p =>
+          p.key === key ? { ...p, status, detail } : p
+        ))
+      }
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done || abort.signal.aborted) break
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() ?? ''
+
+        for (const line of lines) {
+          if (line.startsWith('event:')) continue
+          if (!line.startsWith('data:')) continue
+          const jsonStr = line.slice(5).trim()
+          if (!jsonStr) continue
+          try {
+            const evt = JSON.parse(jsonStr)
+            const type = evt.type || evt.event
+
+            if (type === 'phase_start') {
+              const key = (evt.phase || '').toLowerCase()
+              setCurrentPhaseKey(key)
+              updatePhase(key, 'running')
+            } else if (type === 'phase_complete') {
+              const key = (evt.phase || '').toLowerCase()
+              updatePhase(key, 'done')
+            } else if (type === 'search_results') {
+              setResearchSearchResults(evt.results || [])
+            } else if (type === 'analysis_result') {
+              setResearchDataPoints(evt.data_points || [])
+            } else if (type === 'knowledge_graph') {
+              setResearchEntities(evt.entities || [])
+              setResearchSynthesis(evt.synthesis || '')
+            } else if (type === 'report_chunk') {
+              setResearchReport(prev => prev + (evt.text || ''))
+            } else if (type === 'critic_result') {
+              setQualityScore(evt.quality_score)
+            } else if (type === 'research_complete') {
+              setResearchReport(evt.report || '')
+              setResearchCharts(evt.charts || [])
+              setResearchEntities(evt.entities || [])
+              // Add final assistant message
+              const doneMsg: ChatMessageType = {
+                id: generateId(),
+                role: 'assistant',
+                content: `✅ 深度研究完成，质量评分：${evt.quality_score?.toFixed?.(1) ?? '—'}/10\n\n${(evt.report || '').slice(0, 300)}${evt.report?.length > 300 ? '...' : ''}`,
+                created_at: new Date().toISOString(),
+              }
+              addMessageLocally(doneMsg)
+            } else if (type === 'research_error') {
+              Message.error(`研究出错：${evt.error}`)
+            }
+          } catch { /* ignore parse errors */ }
+        }
+      }
+    } catch (err: any) {
+      if (!abort.signal.aborted) Message.error(err.message || '深度研究失败')
+    } finally {
+      setResearchRunning(false)
+      researchAbortRef.current = null
+    }
+  }
+
+  // ── Regular chat handler ──────────────────────────────────────────────────
+  const handleChatSend = async (text: string) => {
       id: generateId(),
       role: 'user',
       content: text,
@@ -146,6 +277,10 @@ export default function ChatPage() {
   const handleStop = () => {
     stopStream()
     setStreamingMsgId(null)
+    if (researchAbortRef.current) {
+      researchAbortRef.current.abort()
+      setResearchRunning(false)
+    }
   }
 
   if (sessionLoading && messages.length === 0) {
@@ -155,6 +290,8 @@ export default function ChatPage() {
       </div>
     )
   }
+
+  const isBusy = isStreaming || researchRunning
 
   return (
     <div className="flex flex-col h-full">
@@ -184,13 +321,28 @@ export default function ChatPage() {
             {currentSession?.title || '对话'}
           </Text>
         </div>
-        {isStreaming && (
+
+        {/* Deep research mode toggle */}
+        <Tooltip content={researchMode ? '关闭深度研究模式' : '开启深度研究（多Agent分析）'}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <IconExperiment style={{ color: researchMode ? '#10B981' : '#9ca3af' }} />
+            <Switch
+              size="small"
+              checked={researchMode}
+              onChange={setResearchMode}
+              checkedText="研究"
+              uncheckedText="对话"
+            />
+          </div>
+        </Tooltip>
+
+        {isBusy && (
           <div className="flex items-center gap-1.5">
             <span className="typing-dot" />
             <span className="typing-dot" />
             <span className="typing-dot" />
             <Text type="secondary" style={{ fontSize: 12 }}>
-              AI 正在思考...
+              {researchRunning ? '深度研究中...' : 'AI 正在思考...'}
             </Text>
           </div>
         )}
@@ -221,6 +373,30 @@ export default function ChatPage() {
                 isStreaming={isStreaming && msg.id === streamingMsgId}
               />
             ))}
+
+            {/* Research progress inline */}
+            {researchRunning && (
+              <ResearchProgress
+                phases={researchPhases}
+                currentPhaseKey={currentPhaseKey}
+                qualityScore={qualityScore}
+                isRunning={researchRunning}
+              />
+            )}
+          </div>
+        )}
+
+        {/* Research panel */}
+        {showResearchPanel && (
+          <div className="max-w-4xl mx-auto mt-4">
+            <ResearchPanel
+              searchResults={researchSearchResults}
+              dataPoints={researchDataPoints}
+              charts={researchCharts}
+              entities={researchEntities}
+              report={researchReport}
+              synthesis={researchSynthesis}
+            />
           </div>
         )}
       </div>
@@ -236,12 +412,14 @@ export default function ChatPage() {
             onChange={setInputValue}
             onSend={handleSend}
             onStop={handleStop}
-            isLoading={isStreaming}
-            placeholder="输入问题，Enter 发送，Shift+Enter 换行..."
+            isLoading={isBusy}
+            placeholder={researchMode ? '输入研究问题，将启动多Agent深度分析...' : '输入问题，Enter 发送，Shift+Enter 换行...'}
           />
           <div className="mt-2 text-center">
             <Text type="secondary" style={{ fontSize: 11 }}>
-              AI 回答仅供参考，请结合实际情况和专业判断
+              {researchMode
+                ? '🔬 深度研究模式：多Agent协作分析，耗时约1-3分钟'
+                : 'AI 回答仅供参考，请结合实际情况和专业判断'}
             </Text>
           </div>
         </div>

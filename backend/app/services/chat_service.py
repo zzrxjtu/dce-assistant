@@ -12,6 +12,7 @@ from typing import AsyncGenerator, List, Optional
 from openai import AsyncOpenAI
 
 from config.llm_config import get_config
+from services.retrieval_service import retrieval_service
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +60,8 @@ class ChatService:
         history: Optional[List[dict]] = None,
         system_prompt: Optional[str] = None,
         context: Optional[str] = None,
+        kb_ids: Optional[List[str]] = None,
+        user_id: Optional[str] = None,
     ) -> AsyncGenerator[str, None]:
         """
         Async generator that yields SSE-formatted strings.
@@ -70,6 +73,10 @@ class ChatService:
         - ``{"type": "done",     "session_id": "..."}`` — stream complete
         - ``{"type": "error",    "content": "..."}``   — error occurred
 
+        When *kb_ids* is provided (and non-empty) together with *user_id*,
+        the retrieval service is called first and the resulting context is
+        prepended to the system prompt automatically.
+
         Usage (in a router)::
 
             async def generate():
@@ -78,10 +85,26 @@ class ChatService:
 
             return StreamingResponse(generate(), media_type="text/event-stream")
         """
+        effective_system = system_prompt or DCE_SYSTEM_PROMPT
+
+        # ── RAG: retrieve context from knowledge bases ─────────────────────────
+        if kb_ids and user_id:
+            try:
+                hits = await retrieval_service.retrieve(
+                    query=question,
+                    kb_ids=kb_ids,
+                    user_id=user_id,
+                )
+                rag_context = retrieval_service.format_context(hits)
+                if rag_context:
+                    effective_system = rag_context + "\n\n" + effective_system
+            except Exception as exc:
+                logger.warning("RAG retrieval failed, proceeding without context: %s", exc)
+
         messages = self._build_messages(
             question=question,
             history=history or [],
-            system_prompt=system_prompt or DCE_SYSTEM_PROMPT,
+            system_prompt=effective_system,
             context=context,
         )
 

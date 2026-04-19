@@ -1,0 +1,20 @@
+.research-progress {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 16px;
+  margin: 12px 0;
+}
+
+.research-progress__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.research-progress__title {
+  font-weight: 600;
+  color: #065f46;
+  font-size: 14px;
+}

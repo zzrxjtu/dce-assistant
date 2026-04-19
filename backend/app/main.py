@@ -47,8 +47,22 @@ import models.user       # noqa: F401
 import models.chat       # noqa: F401
 import models.knowledge  # noqa: F401
 import models.research   # noqa: F401
+import models.energy     # noqa: F401  — PUERecord, CarbonReport
 
 from routers import auth_router, chat_router, session_router
+from routers.knowledge_router import router as knowledge_router
+from routers.memory_router import router as memory_router
+from routers.energy_router import router as energy_router
+from routers.research_router import router as research_router
+
+try:
+    from core.milvus_client import connect_milvus, disconnect_milvus
+    from services.milvus_service import milvus_service
+    _milvus_available = True
+except Exception:  # pragma: no cover
+    _milvus_available = False
+    connect_milvus = disconnect_milvus = lambda *a, **kw: None  # type: ignore
+    milvus_service = None  # type: ignore
 
 # ── Logging ───────────────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -88,6 +102,17 @@ async def lifespan(app: FastAPI):
     except Exception as exc:
         logger.warning("Redis check failed: %s", exc)
 
+    # Connect to Milvus and ensure collections exist
+    if _milvus_available:
+        try:
+            connect_milvus()
+            milvus_service.ensure_collections()
+            logger.info("Milvus collections ready ✓")
+        except Exception as exc:
+            logger.warning("Milvus initialisation failed: %s", exc)
+    else:
+        logger.warning("Milvus client not available — vector search disabled")
+
     logger.info("Server started — listening on %s:%s", HOST, PORT)
     logger.info("API docs: http://%s:%s/docs", HOST if HOST != "0.0.0.0" else "127.0.0.1", PORT)
 
@@ -95,6 +120,8 @@ async def lifespan(app: FastAPI):
 
     # ── Shutdown ──────────────────────────────────────────────────────────────
     logger.info("DCE-Assistant shutting down…")
+    if _milvus_available:
+        disconnect_milvus()
 
 
 # ── Application factory ───────────────────────────────────────────────────────
@@ -118,13 +145,17 @@ def create_app() -> FastAPI:
         allow_credentials=not allow_all,   # credentials + wildcard is invalid
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["X-Session-Id", "X-Request-Id"],
+        expose_headers=["X-Session-Id", "X-Request-Id", "X-Research-ID"],
     )
 
     # ── Routers ───────────────────────────────────────────────────────────────
     app.include_router(auth_router.router)
     app.include_router(session_router.router)
     app.include_router(chat_router.router)
+    app.include_router(knowledge_router)
+    app.include_router(memory_router)
+    app.include_router(energy_router)
+    app.include_router(research_router)
 
     # ── Root endpoints ────────────────────────────────────────────────────────
 

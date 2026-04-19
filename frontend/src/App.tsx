@@ -7,15 +7,12 @@ import Login from '@/pages/Login'
 import Home from '@/pages/Home'
 import NewChat from '@/pages/NewChat'
 import ChatPage from '@/pages/chat'
-
-// Placeholder pages for future phases
-const PlaceholderPage = ({ title }: { title: string }) => (
-  <div className="flex flex-col items-center justify-center h-full text-center p-12">
-    <div className="text-6xl mb-6">🚧</div>
-    <h2 className="text-2xl font-semibold text-gray-700 mb-2">{title}</h2>
-    <p className="text-gray-500">该功能正在开发中，敬请期待</p>
-  </div>
-)
+import Knowledge from '@/pages/Knowledge'
+import MemoryPage from '@/pages/Memory'
+import ToolsIndex from '@/pages/tools'
+import PueCalculator from '@/pages/tools/PueCalculator'
+import CoolingCompare from '@/pages/tools/CoolingCompare'
+import CarbonEstimator from '@/pages/tools/CarbonEstimator'
 
 function App() {
   return (
@@ -44,30 +41,12 @@ function App() {
             <Route index element={<Home />} />
             <Route path="chat" element={<NewChat />} />
             <Route path="chat/:id" element={<ChatPage />} />
-            <Route
-              path="knowledge"
-              element={<PlaceholderPage title="知识库管理" />}
-            />
-            <Route
-              path="memory"
-              element={<PlaceholderPage title="记忆库" />}
-            />
-            <Route
-              path="tools"
-              element={<PlaceholderPage title="能效工具箱" />}
-            />
-            <Route
-              path="tools/pue"
-              element={<PlaceholderPage title="PUE 计算器" />}
-            />
-            <Route
-              path="tools/cooling"
-              element={<PlaceholderPage title="制冷方案对比" />}
-            />
-            <Route
-              path="tools/carbon"
-              element={<PlaceholderPage title="碳排放估算" />}
-            />
+            <Route path="knowledge" element={<Knowledge />} />
+            <Route path="memory" element={<MemoryPage />} />
+            <Route path="tools" element={<ToolsIndex />} />
+            <Route path="tools/pue" element={<PueCalculator />} />
+            <Route path="tools/cooling" element={<CoolingCompare />} />
+            <Route path="tools/carbon" element={<CarbonEstimator />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

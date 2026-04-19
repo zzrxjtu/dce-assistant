@@ -10,7 +10,7 @@ POST /chat/completion/authed — SSE streaming chat with session persistence (au
 import json
 import logging
 import uuid
-from typing import AsyncGenerator, Optional
+from typing import AsyncGenerator, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
@@ -123,6 +123,8 @@ async def chat_completion(
             question=request.question,
             session_id=session_id,
             history=history,
+            kb_ids=request.kb_ids or [],
+            user_id=str(current_user.id) if current_user else None,
         ):
             # Accumulate for DB persistence
             if chunk.startswith("data: ") and not chunk.strip() == "data: [DONE]":

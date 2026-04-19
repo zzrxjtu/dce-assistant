@@ -27,6 +27,10 @@ class ChatRequest(BaseModel):
         False,
         description="Whether to run a live web search before generating a response",
     )
+    kb_ids: Optional[List[str]] = Field(
+        None,
+        description="Explicit list of knowledge-base IDs to search; overrides search_knowledge when provided",
+    )
 
 
 class ChatWithAttachmentsRequest(ChatRequest):
