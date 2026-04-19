@@ -1,0 +1,246 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Arco Design overrides */
+:root {
+  --color-primary-1: #ecfdf5;
+  --color-primary-2: #d1fae5;
+  --color-primary-3: #a7f3d0;
+  --color-primary-4: #6ee7b7;
+  --color-primary-5: #34d399;
+  --color-primary-6: #10b981;
+  --color-primary-7: #059669;
+  --color-primary-light-1: #ecfdf5;
+  --color-primary-light-2: #d1fae5;
+  --color-primary-light-3: #a7f3d0;
+  --color-primary-light-4: #6ee7b7;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Chat message prose styles */
+.markdown-body {
+  line-height: 1.75;
+  color: #1e293b;
+}
+
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4 {
+  font-weight: 600;
+  margin-top: 1.25em;
+  margin-bottom: 0.5em;
+  color: #0f172a;
+}
+
+.markdown-body h1 { font-size: 1.5em; }
+.markdown-body h2 { font-size: 1.25em; }
+.markdown-body h3 { font-size: 1.125em; }
+
+.markdown-body p {
+  margin-bottom: 0.75em;
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  padding-left: 1.5em;
+  margin-bottom: 0.75em;
+}
+
+.markdown-body li {
+  margin-bottom: 0.25em;
+}
+
+.markdown-body code {
+  background: #f1f5f9;
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
+  font-size: 0.875em;
+  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
+  color: #e11d48;
+}
+
+.markdown-body pre {
+  background: #0f172a;
+  border-radius: 8px;
+  padding: 1em;
+  overflow-x: auto;
+  margin-bottom: 1em;
+}
+
+.markdown-body pre code {
+  background: transparent;
+  color: #e2e8f0;
+  padding: 0;
+  font-size: 0.875em;
+}
+
+.markdown-body blockquote {
+  border-left: 4px solid #10b981;
+  padding-left: 1em;
+  margin-left: 0;
+  color: #475569;
+  background: #f0fdf4;
+  padding: 0.5em 1em;
+  border-radius: 0 6px 6px 0;
+}
+
+.markdown-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1em;
+  font-size: 0.9em;
+}
+
+.markdown-body th {
+  background: #f0fdf4;
+  color: #065f46;
+  font-weight: 600;
+  padding: 0.6em 1em;
+  border: 1px solid #d1fae5;
+  text-align: left;
+}
+
+.markdown-body td {
+  padding: 0.6em 1em;
+  border: 1px solid #e2e8f0;
+}
+
+.markdown-body tr:nth-child(even) td {
+  background: #f8fafc;
+}
+
+.markdown-body a {
+  color: #10b981;
+  text-decoration: underline;
+}
+
+.markdown-body a:hover {
+  color: #059669;
+}
+
+.markdown-body hr {
+  border: none;
+  border-top: 1px solid #e2e8f0;
+  margin: 1.5em 0;
+}
+
+/* Code highlight theme adjustments */
+.hljs {
+  background: transparent !important;
+}
+
+/* Thinking block styles */
+.thinking-block {
+  border: 1px solid #d1fae5;
+  border-radius: 8px;
+  background: #f0fdf4;
+  overflow: hidden;
+}
+
+.thinking-block-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #d1fae5;
+  cursor: pointer;
+  user-select: none;
+}
+
+.thinking-block-content {
+  padding: 12px;
+  font-size: 0.875em;
+  color: #475569;
+  white-space: pre-wrap;
+}
+
+/* Animation */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.msg-enter {
+  animation: fadeInUp 0.2s ease-out;
+}
+
+@keyframes pulse-dot {
+  0%, 80%, 100% { transform: scale(0.7); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+.typing-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  animation: pulse-dot 1.2s infinite;
+}
+
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+/* Layout */
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #f8fafc;
+}
+
+#root {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Arco Design menu active item override for green theme */
+.arco-menu-item.arco-menu-selected,
+.arco-menu-item.arco-menu-selected:hover {
+  background-color: #ecfdf5 !important;
+  color: #10b981 !important;
+}
+
+.arco-menu-item.arco-menu-selected .arco-menu-icon-suffix,
+.arco-menu-item.arco-menu-selected .arco-menu-icon {
+  color: #10b981 !important;
+}
+
+.arco-btn-primary {
+  background-color: #10b981 !important;
+  border-color: #10b981 !important;
+}
+
+.arco-btn-primary:hover {
+  background-color: #059669 !important;
+  border-color: #059669 !important;
+}
